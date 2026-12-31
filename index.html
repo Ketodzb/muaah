@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Veroo, open when you feel…</title>
+<meta name="claude:search" content="A hand-drawn mood page. Pick how you feel and read a comforting note with a doodle. An “open when” letters site.">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fff3b8;--line:#ead98a;--ink:#26357a;--hi:#ffc94d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#171b30;--line:#2a3152;--ink:#dfe5ff;--hi:#6b5a12;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#171b30;--line:#2a3152;--ink:#dfe5ff;--hi:#6b5a12;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:1.3rem/1.6 "Patrick Hand",cursive;color:var(--ink);background:var(--paper) repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px)}
+main{max-width:34rem;margin:auto;padding:4.5rem 1.25rem 2rem;text-align:center}
+h1{font-size:2.4rem;line-height:1.15;font-weight:400;margin:0 0 1.5rem}
+#moods{display:flex;flex-wrap:wrap;justify-content:center;gap:.8rem}
+button{font:inherit;color:inherit;background:var(--paper);border:2px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;padding:.4rem 1.1rem;cursor:pointer}
+button[aria-pressed="true"]{background:var(--hi)}
+button:focus-visible{outline:3px dashed var(--ink);outline-offset:4px}
+#ideas{margin-top:2.5rem}summary{cursor:pointer;font-size:1.6rem}
+input{margin-top:1rem}textarea{margin:.6rem 0}
+input,textarea{width:100%;padding:.75rem;font:inherit;color:inherit;background:var(--paper);border:2px solid var(--ink);border-radius:12px}
+#theme{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;z-index:2;width:46px;height:46px;padding:0;border-radius:50%}
+#note{margin-top:2rem}
+li{display:flex;gap:1rem;border-bottom:2px dashed var(--ink);padding:.8rem 0}
+li time{flex:0 0 5.5rem;font-size:1rem}li div{flex:1;min-width:0}
+#note p{text-align:left;white-space:pre-line}
+svg{width:150px;height:150px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+path{stroke-dasharray:1;animation:draw 1.4s ease forwards}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){path{animation:none}}
+#arrow{position:fixed;right:2px;top:50%;z-index:2;width:32px;height:56px;padding:0;font-size:1.8rem}
+main{padding-inline:2.3rem!important}
+#curl{filter:drop-shadow(5px 5px 8px rgba(0,0,0,.22));position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#curl .old,#curl .flap{position:absolute;inset:0}
+#curl .old{background:var(--paper) repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px)}
+#curl *{animation:none!important;stroke-dasharray:none!important}
+#page2 img{display:block;max-width:100%;margin:1rem auto .4rem;padding:8px 8px 24px;background:#fff;border:2px solid var(--ink);transform:rotate(-1.5deg)}
+</style>
+</head>
+<body>
+<main>
+<button type="button" id="theme"></button>
+<h1>Hi Veroo. How are you feeling?</h1>
+<div id="moods"></div>
+<section id="note" aria-live="polite"></section>
+<p style="margin-top:2rem"><button type="button" id="why">Tell me why you love me</button></p>
+<p id="reason" role="status"></p>
+<details id="ideas"><summary>Veroo’s ideas</summary>
+<input id="ttl" aria-label="Title" placeholder="Give it a title">
+<textarea id="idea" rows="7" aria-label="Your ideas" placeholder="Write your ideas here, baby…"></textarea>
+<button id="save" type="button">Save idea</button>
+<button id="copy" type="button">Copy to send to me</button>
+<p id="status" role="status"></p></details>
+</main>
+<main id="page2" hidden>
+<h1>Your page, baby</h1>
+<textarea id="diary" rows="10" aria-label="Write anything" placeholder="Write anything you want here…"></textarea>
+<label>Add pictures<br><input type="file" id="pic" accept="image/*" multiple></label>
+<p id="picstatus" role="status"></p>
+<div id="photos"></div>
+</main>
+<script>
+// EDIT HERE: mood, note, doodle. Change the words to sound like you.
+const M={
+"Sad":["Baby, my love, I wish I could hug you right now and not let go until your shoulders relax.\n\nYou don’t have to smile for me or explain it perfectly. You’re always so good to me, so gentle with my bad days. Let me do the same for you.\n\nCry if you need to. Drink some water, get under something soft, then text me. Even one word is enough. I want to be there for all of you, not only the happy parts. You’re the best in the world to me, sad eyes and all.",
+"M35 75C15 75 18 45 42 50C45 20 95 20 98 48C125 40 132 78 105 76ZM50 90l-5 14M75 90l-5 14M100 90l-5 14"],
+"Mad":["Okay, baby. Who are we mad at?\n\nIf it’s me, I want to know. I won’t argue before you finish. You treat me so well, and you deserve to be heard when I get it wrong.\n\nIf it’s someone else, I’m on your team. Send me the long voice message, the whole story, the dramatic version. I’ll react at all the right parts.\n\nYou’re allowed to be angry. It doesn’t make you any less wonderful.",
+"M70 25l12 28 30-12-15 28 28 14-31 8 8 32-28-20-25 22 4-33-32-5 29-17-18-28 31 9Z"],
+"Giving up":["Baby, stop for a second. You don’t have to solve everything today.\n\nBeing tired doesn’t mean you’re failing. You give so much, to me especially, and nobody can keep giving without resting.\n\nPick one tiny thing, or nothing at all. The rest can wait. I believe in you, even on the days you can’t.\n\nAnd please don’t carry it alone. If it feels too heavy, call me, any hour. You’ve been there for me, and I’m here for you.",
+"M20 118H120M70 118V65M70 90C40 92 35 70 35 62C58 60 70 72 70 90M70 75C72 48 92 40 110 42C108 66 92 76 70 75"],
+"Stressed":["Hey baby. Breathe in slowly, and out even slower. Again.\n\nYour head is probably trying to do ten things at once. Write them down, pick the first one, and let the others wait in line.\n\nYou don’t have to be perfect to be amazing. You already are. Take a short break, eat something, and tell me how I can help. Even if all I can do is listen and cheer.",
+"M20 55q15-18 30 0t30 0t30 0t20 0M20 80q15-10 30 0t30 0t30 0t20 0M20 103H120"],
+"Missing me":["Baby, I’m definitely missing you.\n\nI miss the way you take care of me, the way you make ordinary things feel nice, and how you treat me better than I knew someone could.\n\nGo look at the websites I make for you. Then call me. I’ll act surprised, but I’ll be smiling before you even say hi.\n\nYou’re my favorite person, and the best in the world.",
+"M70 112C15 78 15 40 43 35C58 32 68 45 70 53C72 45 82 32 97 35C125 40 125 78 70 112Z"],
+"Can’t sleep":["Still awake, baby?\n\nWhatever is spinning in your head can wait until morning. You’ve done enough for today.\n\nI know there are miles between us, but think about the next time we’re together: the first hug, where we go, what you wear, what I spill on myself. Picture me next to you, talking quietly until you fall asleep. I may be far away, but I’m still yours tonight.\n\nThank you for being so good to me. Now put the phone down and close those eyes. Goodnight, my love.",
+"M82 22C45 25 25 60 38 90C52 122 98 122 115 92C75 102 55 55 82 22ZM105 35v18M96 44h18"],
+"One more thing":["IM NOT A PUPPYYYYYYYY!!!!!!!!",
+"M45 45C25 35 15 65 25 90C35 95 40 80 42 70M95 45C115 35 125 65 115 90C105 95 100 80 98 70M45 45C60 30 80 30 95 45C110 75 100 110 70 112C40 110 30 75 45 45M55 68v4M85 68v4M63 86q7-6 14 0q-7 10-14 0M70 92v8"],
+"Happy":["YES, baby! I love this for you.\n\nI want every detail. What happened, who said what, and can I see that face right now? Send me a selfie.\n\nYou make my life so much brighter, so when you’re happy it feels like a win for both of us. Enjoy it all. You deserve good days, lots of them, because you’re the best in the world.",
+"M70 48a24 24 0 1 0 .1 0M70 18v14M70 108v14M18 72h14M108 72h14M34 36l10 10M96 98l10 10M106 36L96 46M44 98l-10 10"]
+};
+const $=id=>document.getElementById(id),idea=$('idea'),ttl=$('ttl'),status=$('status'),list=document.createElement('ul');
+list.style.cssText='list-style:none;padding:0;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere';
+$('ideas').append(list);
+let saved=[],editing=null;
+const read=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+idea.value=read('ideas');ttl.value=read('ideaTitle');
+try{saved=(JSON.parse(read('ideaList'))||[]).map(x=>typeof x==='string'?{title:'',text:x,date:''}:x)}catch(e){}
+function store(){try{localStorage.setItem('ideas',idea.value);localStorage.setItem('ideaTitle',ttl.value);localStorage.setItem('ideaList',JSON.stringify(saved));status.textContent='Saved on this device'}catch(e){status.textContent='Couldn’t save here, so copy it before you leave'}}
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function show(){list.replaceChildren(...saved.map((n,i)=>{const li=el('li',''),body=el('div',''),x=el('button','Remove');x.onclick=()=>{saved.splice(i,1);store();show()};const ed=el('button','Edit');ed.onclick=()=>{add();editing=n;ttl.value=n.title;idea.value=n.text;store();ttl.focus()};body.append(el('strong',n.title||'Untitled'),el('div',n.text),ed,x);li.append(el('time',n.date),body);return li}))}
+function add(){const text=idea.value.trim(),title=ttl.value.trim();if(!text&&!title)return;if(saved.includes(editing))Object.assign(editing,{title,text});else saved.unshift({title,text,date:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})});editing=null;idea.value=ttl.value='';store();show()}
+idea.oninput=ttl.oninput=store;$('save').onclick=add;show();
+$('copy').onclick=async()=>{
+  add();
+  try{await navigator.clipboard.writeText(saved.map(n=>[n.date,n.title,n.text].filter(Boolean).join('\n')).join('\n\n'));status.textContent='Copied. Now paste it to me'}
+  catch(e){status.textContent='Select your ideas below and copy them'}
+};
+const why=['cuz you r a dummyta','no one can compare to uu','cuz u always be yourself','the strongest women ever','muaaaah'];
+let w=-1;document.getElementById('why').onclick=()=>{let n;do{n=Math.floor(Math.random()*why.length)}while(n===w);w=n;document.getElementById('reason').textContent=why[w]};
+const root=document.documentElement,tb=document.getElementById('theme');
+const dark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+const label=()=>{tb.textContent=dark()?'☀️':'🌙';tb.setAttribute('aria-label',dark()?'Switch to light mode':'Switch to night mode')};
+try{const t=localStorage.getItem('theme');if(t)root.dataset.theme=t}catch(e){}
+tb.onclick=()=>{root.dataset.theme=dark()?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch(e){}label()};
+label();
+const box=document.getElementById('moods'),note=document.getElementById('note');
+for(const name in M){
+  const b=document.createElement('button');
+  b.textContent=name;b.setAttribute('aria-pressed','false');
+  b.onclick=()=>{
+    if(b.getAttribute('aria-pressed')==='true'){b.setAttribute('aria-pressed','false');note.innerHTML='';return}
+    box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const [text,d]=M[name];
+    note.innerHTML=`<svg viewBox="0 0 140 140" aria-hidden="true"><path pathLength="1" d="${d}"/></svg><p>${text}</p>`;
+    note.scrollIntoView({block:'nearest'});
+  };
+  box.append(b);
+}
+
+const p1=document.querySelector('main'),p2=$('page2'),diary=$('diary'),ps=$('picstatus');
+document.body.append($('theme'));
+const arrow=el('button','›');arrow.id='arrow';arrow.type='button';arrow.setAttribute('aria-label','Turn the page');document.body.append(arrow);
+let busy=false;
+function cut(pts,c,side){const out=[];pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length],da=side*(a[0]+a[1]-c),db=side*(b[0]+b[1]-c);if(da<=0)out.push(a);if(da*db<0){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}});return out}
+const poly=p=>p.length?'polygon('+p.map(q=>q[0]+'px '+q[1]+'px').join(',')+')':'polygon(0 0,0 0,0 0)';
+function turn(forward){
+  const show=forward?p2:p1,hide=forward?p1:p2;
+  if(busy||!show.hidden)return;
+  let layer;
+  if(true){
+    busy=true;
+    layer=el('div','');layer.id='curl';
+    const old=el('div',''),flap=el('div',''),copy=hide.cloneNode(true);
+    old.className='old';flap.className='flap';
+    copy.querySelectorAll('textarea,input:not([type=file])').forEach(f=>{const o=hide.querySelector('#'+f.id);if(o)f.value=o.value});
+    copy.style.marginTop=-scrollY+'px';old.append(copy);layer.append(old,flap);document.body.append(layer);
+    const w=layer.clientWidth,h=layer.clientHeight,box=[[0,0],[w,0],[w,h],[0,h]],start=performance.now();
+    const step=now=>{
+      const t=Math.min(1,(now-start)/1300),e=t<.5?2*t*t:1-2*(1-t)*(1-t),c=(w+h)*(1-e);
+      old.style.clipPath=poly(cut(box,c,1));
+      flap.style.clipPath=poly(cut(cut(box,c,-1),c+90,1).map(q=>[c-q[1],c-q[0]]));
+      const mid=c/Math.SQRT2;
+      flap.style.background=`linear-gradient(135deg,var(--line) ${mid-64}px,var(--paper) ${mid-42}px,var(--paper) ${mid-16}px,var(--line) ${mid}px)`;
+      if(t<1)requestAnimationFrame(step);else{layer.remove();busy=false}
+    };
+    requestAnimationFrame(step);
+  }
+  hide.hidden=true;show.hidden=false;scrollTo(0,0);
+  arrow.textContent=forward?'‹':'›';
+}
+arrow.onclick=()=>turn(p2.hidden);
+let x0=null,y0=0;
+addEventListener('touchstart',e=>{x0=e.target.closest('textarea,input')?null:e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))turn(dx<0)},{passive:true});
+let photos=[];
+try{diary.value=localStorage.getItem('diary')||'';photos=JSON.parse(localStorage.getItem('photos'))||[]}catch(e){}
+function keep(k,v){try{localStorage.setItem(k,v);ps.textContent='Saved on this device'}catch(e){ps.textContent='Couldn’t save that. The space may be full, so keep your own copy.'}}
+diary.oninput=()=>keep('diary',diary.value);
+function draw(){$('photos').replaceChildren(...photos.map((src,i)=>{const d=document.createElement('div'),im=new Image(),x=el('button','Remove');im.src=src;im.alt='Your picture';x.type='button';x.onclick=()=>{photos.splice(i,1);keep('photos',JSON.stringify(photos));draw()};d.append(im,x);return d}))}
+$('pic').onchange=async e=>{
+  for(const f of e.target.files){
+    try{const b=await createImageBitmap(f),k=Math.min(1,800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);photos.push(c.toDataURL('image/jpeg',.75));draw();keep('photos',JSON.stringify(photos))}
+    catch(err){ps.textContent='That picture couldn’t be opened. Try a JPG or PNG.'}
+  }
+  e.target.value='';
+};
+draw();
+</script>
+</body>
+</html>
